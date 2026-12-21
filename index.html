@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DORKS — Teknologi</title>
+<meta name="description" content="DORKS Teknologi — perangkat lunak, kecerdasan buatan, dan aplikasi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: oklch(97.3% 0.009 88);
+    --bg-deep: oklch(95.2% 0.012 88);
+    --ink: oklch(23% 0.012 75);
+    --muted: oklch(46% 0.02 78);
+    --faint: oklch(62% 0.015 80);
+    --accent: oklch(50% 0.095 62);
+    --accent-ink: oklch(42% 0.09 60);
+    --border: oklch(87% 0.014 85);
+    --border-soft: oklch(90.5% 0.012 85);
+    --serif: "Fraunces", Georgia, serif;
+    --sans: "Instrument Sans", "Helvetica Neue", sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-wrap: pretty;
+  }
+
+  ::selection { background: var(--accent); color: var(--bg); }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+
+  /* ---------- monospace eyebrow labels ---------- */
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .eyebrow .no { color: var(--accent-ink); }
+
+  /* ---------- nav ---------- */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    background: oklch(97.3% 0.009 88 / 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 76px;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .brand .wordmark {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 25px;
+    letter-spacing: 0.04em;
+  }
+  .brand .tagline {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: clamp(18px, 3vw, 40px);
+    list-style: none;
+  }
+  .nav-links a {
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 8px 2px;
+    border-bottom: 1px solid transparent;
+    transition: color 0.25s ease, border-color 0.25s ease;
+  }
+  .nav-links a:hover, .nav-links a:focus-visible { color: var(--ink); border-bottom-color: var(--accent); }
+
+  .nav-right { display: flex; align-items: center; gap: 14px; }
+
+  /* language toggle */
+  .lang {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    background: transparent;
+  }
+  .lang button {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    padding: 7px 14px;
+    border: none;
+    background: transparent;
+    color: var(--faint);
+    cursor: pointer;
+    transition: color 0.2s, background 0.2s;
+  }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .lang button:hover[aria-pressed="false"] { color: var(--ink); }
+
+  /* mobile menu */
+  .burger {
+    display: none;
+    width: 44px; height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+  }
+  .burger span {
+    position: absolute; left: 12px; right: 12px;
+    height: 1.5px; background: var(--ink);
+    transition: transform 0.3s ease, opacity 0.2s ease;
+  }
+  .burger span:nth-child(1) { top: 16px; }
+  .burger span:nth-child(2) { top: 22px; }
+  .burger span:nth-child(3) { top: 28px; }
+  .burger[aria-expanded="true"] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .burger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+  .burger[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+  @media (max-width: 840px) {
+    .burger { display: block; }
+    .nav-links {
+      position: fixed;
+      inset: 76px 0 auto 0;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px clamp(20px, 4vw, 48px) 28px;
+      transform: translateY(-8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    .nav-links.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    .nav-links li { width: 100%; border-top: 1px solid var(--border-soft); }
+    .nav-links a { display: block; padding: 16px 0; font-size: 17px; font-family: var(--serif); }
+  }
+
+  /* ---------- hero ---------- */
+  .hero {
+    padding: clamp(150px, 22vh, 210px) 0 clamp(70px, 10vh, 110px);
+    position: relative;
+  }
+  .hero-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; }
+  .hero-eyebrow { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; }
+  .hero-eyebrow::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+  h1 {
+    grid-column: 1 / -1;
+    font-family: var(--serif);
+    font-weight: 500;
+    font-variation-settings: "opsz" 40;
+    font-size: clamp(40px, 6.8vw, 84px);
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    margin: clamp(20px, 3vh, 34px) 0 0;
+  }
+  h1 em {
+    font-style: italic;
+    font-weight: 460;
+    font-size: 0.95em;
+    color: var(--accent-ink);
+  }
+
+  .hero-side {
+    grid-column: 1 / 6;
+    margin-top: clamp(36px, 6vh, 64px);
+    max-width: 46ch;
+  }
+  .hero-side p { color: var(--muted); font-size: 17px; }
+
+  .hero-cta {
+    grid-column: 8 / 13;
+    align-self: end;
+    margin-top: clamp(36px, 6vh, 64px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    padding: 16px 26px;
+    border: 1px solid var(--ink);
+    transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    cursor: pointer;
+    font-family: var(--sans);
+    background: transparent;
+    color: var(--ink);
+  }
+  .btn .arrow { font-family: var(--serif); font-style: italic; transition: transform 0.25s ease; }
+  .btn:hover .arrow, .btn:focus-visible .arrow { transform: translateX(5px); }
+  .btn-solid { background: var(--ink); color: var(--bg); }
+  .btn-solid:hover, .btn-solid:focus-visible { background: var(--accent-ink); border-color: var(--accent-ink); }
+  .btn-ghost:hover, .btn-ghost:focus-visible { border-color: var(--accent); color: var(--accent-ink); }
+
+  .hero-tracks {
+    grid-column: 1 / -1;
+    margin-top: clamp(50px, 8vh, 90px);
+    padding-top: 26px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px clamp(24px, 4vw, 56px);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .hero-tracks span::before { content: "— "; color: var(--accent); }
+
+  @media (max-width: 840px) {
+    h1 { grid-column: 1 / -1; }
+    .hero-side { grid-column: 1 / -1; }
+    .hero-cta { grid-column: 1 / -1; }
+  }
+
+  /* ---------- sections ---------- */
+  section { padding: clamp(70px, 11vh, 130px) 0; }
+  .sec-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; }
+  .sec-label {
+    grid-column: 1 / 4;
+    position: sticky;
+    top: 110px;
+    align-self: start;
+  }
+  .sec-label .eyebrow { display: block; }
+  .sec-label h2 { margin-top: 12px; }
+  .sec-body { grid-column: 5 / 13; }
+
+  @media (max-width: 840px) {
+    .sec-label { grid-column: 1 / -1; position: static; margin-bottom: 10px; }
+    .sec-body { grid-column: 1 / -1; }
+  }
+
+  h2 {
+    font-family: var(--serif);
+    font-weight: 420;
+    font-size: clamp(30px, 3.6vw, 44px);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+  }
+  h2 em { font-style: italic; color: var(--accent-ink); font-weight: 380; }
+
+  .lead { color: var(--muted); font-size: 17.5px; max-width: 56ch; margin-top: 18px; }
+
+  /* ---------- AI section ---------- */
+  .ai-section { background: var(--bg-deep); border-top: 1px solid var(--border-soft); border-bottom: 1px solid var(--border-soft); }
+
+  .ai-panel {
+    margin-top: clamp(36px, 5vh, 56px);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .ai-panel-copy { padding: clamp(28px, 4vw, 52px); }
+  .ai-panel-copy h3 {
+    font-family: var(--serif);
+    font-weight: 420;
+    font-size: clamp(22px, 2.4vw, 30px);
+    line-height: 1.2;
+  }
+  .ai-panel-copy p { color: var(--muted); margin-top: 14px; font-size: 15.5px; }
+  .ai-panel-visual {
+    border-left: 1px solid var(--border);
+    padding: clamp(28px, 4vw, 52px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 27px, var(--border-soft) 27px 28px);
+  }
+  .ai-line { display: flex; align-items: baseline; gap: 12px; font-family: var(--mono); font-size: 12px; color: var(--faint); letter-spacing: 0.06em; }
+  .ai-line b { color: var(--accent-ink); font-weight: 400; }
+  .ai-line .tick { color: var(--accent); }
+
+  .draft-note {
+    margin-top: 26px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .draft-note::before { content: ""; width: 8px; height: 8px; border: 1px solid var(--accent); border-radius: 50%; flex: none; }
+
+  @media (max-width: 700px) {
+    .ai-panel { grid-template-columns: 1fr; }
+    .ai-panel-visual { border-left: none; border-top: 1px solid var(--border); }
+  }
+
+  /* ---------- apps section ---------- */
+  .app-row {
+    display: grid;
+    grid-template-columns: 64px 1.1fr 1fr auto;
+    align-items: center;
+    gap: clamp(16px, 3vw, 36px);
+    padding: clamp(26px, 4vh, 40px) 0;
+    border-top: 1px solid var(--border);
+  }
+  .app-row:last-of-type { border-bottom: 1px solid var(--border); }
+  .app-no { font-family: var(--mono); font-size: 12px; letter-spacing: 0.15em; color: var(--faint); }
+  .app-name h3 {
+    font-family: var(--serif);
+    font-weight: 440;
+    font-size: clamp(21px, 2.4vw, 27px);
+    line-height: 1.15;
+  }
+  .app-name p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
+  .app-meta { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); }
+  .app-dl { display: flex; gap: 10px; flex-wrap: wrap; }
+  .dl-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    color: var(--ink);
+    padding: 11px 18px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+  }
+  .dl-btn svg { width: 15px; height: 15px; fill: currentColor; }
+  .dl-btn:hover, .dl-btn:focus-visible { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+
+  .app-row.disabled .dl-btn {
+    opacity: 0.38;
+    pointer-events: none;
+  }
+
+  @media (max-width: 840px) {
+    .app-row { grid-template-columns: 1fr; gap: 14px; }
+    .app-no { order: -1; }
+    .app-meta { order: 3; }
+  }
+
+  /* ---------- contact ---------- */
+  .contact-section { background: var(--bg-deep); border-top: 1px solid var(--border-soft); }
+  .contact-body { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(32px, 5vw, 72px); }
+  @media (max-width: 840px) { .contact-body { grid-template-columns: 1fr; } }
+
+  .contact-list { margin-top: clamp(28px, 4vh, 44px); border-top: 1px solid var(--border); }
+  .contact-item {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 16px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .contact-item .k { font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--faint); padding-top: 3px; }
+  .contact-item .v { font-size: 15.5px; }
+  .contact-item .v a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  .contact-item .v a:hover, .contact-item .v a:focus-visible { color: var(--accent-ink); }
+
+  .contact-cta { margin-top: clamp(30px, 4vh, 46px); display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+
+  /* ---------- footer ---------- */
+  footer { padding: 44px 0 52px; }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 18px;
+    border-top: 1px solid var(--border);
+    padding-top: 30px;
+  }
+  .foot .wordmark { font-family: var(--serif); font-size: 22px; font-weight: 500; letter-spacing: 0.04em; }
+  .foot .fine { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); }
+
+  /* ---------- reveal ---------- */
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; }
+  }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#beranda" aria-label="DORKS Teknologi — beranda">
+      <span class="wordmark">DORKS</span>
+      <span class="tagline">Teknologi</span>
+    </a>
+
+    <nav aria-label="Navigasi utama">
+      <button class="burger" aria-expanded="false" aria-controls="navlist" aria-label="Buka menu">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="navlist">
+        <li><a href="#beranda" data-id="Beranda" data-en="Home">Beranda</a></li>
+        <li><a href="#ai" data-id="Kecerdasan Buatan" data-en="Artificial Intelligence">Kecerdasan Buatan</a></li>
+        <li><a href="#aplikasi" data-id="Aplikasi" data-en="Apps">Aplikasi</a></li>
+        <li><a href="#kontak" data-id="Kontak" data-en="Contact">Kontak</a></li>
+      </ul>
+    </nav>
+
+    <div class="nav-right">
+      <div class="lang" role="group" aria-label="Pilih bahasa / Select language">
+        <button id="lang-id" aria-pressed="true" data-lang="id">ID</button>
+        <button id="lang-en" aria-pressed="false" data-lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ================= HERO ================= -->
+  <section class="hero" id="beranda">
+    <div class="wrap hero-grid">
+      <p class="hero-eyebrow eyebrow"><span class="no" data-id="Perusahaan Teknologi" data-en="Technology Company">Perusahaan Teknologi</span><span aria-hidden="true" data-id="Est. 2025 — Indonesia" data-en="Est. 2025 — Indonesia">Est. 2025 — Indonesia</span></p>
+
+      <h1 class="reveal">
+        <span data-id="Teknologi yang tenang," data-en="Technology that stays calm,">Teknologi yang tenang,</span><br>
+        <span data-id="presisi, dan" data-en="precise, and">presisi, dan</span><br>
+        <em data-id="dibangun untuk bertahan." data-en="built to endure.">dibangun untuk bertahan.</em>
+      </h1>
+
+      <div class="hero-side reveal">
+        <p data-id="DORKS merancang perangkat lunak, kecerdasan buatan, dan aplikasi dengan satu prinsip: setiap detail dikerjakan dengan sengaja, tidak ada yang berlebihan." data-en="DORKS designs software, artificial intelligence, and apps under one principle: every detail is deliberate, nothing is excessive.">DORKS merancang perangkat lunak, kecerdasan buatan, dan aplikasi dengan satu prinsip: setiap detail dikerjakan dengan sengaja, tidak ada yang berlebihan.</p>
+      </div>
+
+      <div class="hero-cta reveal">
+        <a class="btn btn-solid" href="#ai">
+          <span data-id="Jelajahi teknologi kami" data-en="Explore our technology">Jelajahi teknologi kami</span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="btn btn-ghost" href="#kontak">
+          <span data-id="Hubungi kami" data-en="Get in touch">Hubungi kami</span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <div class="hero-tracks">
+        <span data-id="Perangkat Lunak" data-en="Software">Perangkat Lunak</span>
+        <span data-id="Kecerdasan Buatan" data-en="Artificial Intelligence">Kecerdasan Buatan</span>
+        <span data-id="Aplikasi Mobile" data-en="Mobile Apps">Aplikasi Mobile</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= AI ================= -->
+  <section class="ai-section" id="ai">
+    <div class="wrap sec-grid">
+      <div class="sec-label">
+        <span class="eyebrow"><span class="no">01</span> — <span data-id="Kecerdasan Buatan" data-en="Artificial Intelligence">Kecerdasan Buatan</span></span>
+        <h2 class="reveal"><span data-id="Kecerdasan yang sedang" data-en="Intelligence currently">Kecerdasan yang sedang</span> <em data-id="kami bangun." data-en="under construction.">kami bangun.</em></h2>
+      </div>
+
+      <div class="sec-body">
+        <p class="lead reveal" data-id="Kami sedang mengembangkan produk kecerdasan buatan kami sendiri — dirancang untuk membantu orang bekerja dan mengambil keputusan dengan lebih baik. Bagian ini telah disiapkan sebagai ruang peluncurannya." data-en="We are building our own artificial intelligence product — designed to help people work and decide better. This section is prepared as its launchpad.">Kami sedang mengembangkan produk kecerdasan buatan kami sendiri — dirancang untuk membantu orang bekerja dan mengambil keputusan dengan lebih baik. Bagian ini telah disiapkan sebagai ruang peluncurannya.</p>
+
+        <div class="ai-panel reveal">
+          <div class="ai-panel-copy">
+            <h3><span data-id="DORKS Intelligence" data-en="DORKS Intelligence">DORKS Intelligence</span></h3>
+            <p data-id="Deskripsi produk akan diperbarui di sini begitu produk AI kami siap diperkenalkan — lengkap dengan cara kerjanya, kemampuannya, dan bagaimana Anda dapat menggunakannya." data-en="The product description will live here once our AI is ready to be introduced — including how it works, its capabilities, and how you can use it.">Deskripsi produk akan diperbarui di sini begitu produk AI kami siap diperkenalkan — lengkap dengan cara kerjanya, kemampuannya, dan bagaimana Anda dapat menggunakannya.</p>
+            <p class="draft-note" data-id="Placeholder — menunggu peluncuran produk" data-en="Placeholder — awaiting product launch">Placeholder — menunggu peluncuran produk</p>
+          </div>
+          <div class="ai-panel-visual" aria-hidden="true">
+            <div class="ai-line"><span class="tick">▸</span><b>status</b><span>in development</span></div>
+            <div class="ai-line"><span class="tick">▸</span><b>release</b><span>to be announced</span></div>
+            <div class="ai-line"><span class="tick">▸</span><b>capacity</b><span>—— ——— ——</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= APPS ================= -->
+  <section id="aplikasi">
+    <div class="wrap sec-grid">
+      <div class="sec-label">
+        <span class="eyebrow"><span class="no">02</span> — <span data-id="Aplikasi" data-en="Apps">Aplikasi</span></span>
+        <h2 class="reveal"><span data-id="Aplikasi kami," data-en="Our apps,">Aplikasi kami,</span> <em data-id="di genggaman Anda." data-en="within your reach.">di genggaman Anda.</em></h2>
+      </div>
+
+      <div class="sec-body">
+        <p class="lead reveal" data-id="Setiap aplikasi DORKS dirancang untuk satu tujuan yang jelas. Unduh melalui App Store atau Google Play." data-en="Every DORKS app is designed for one clear purpose. Download via the App Store or Google Play.">Setiap aplikasi DORKS dirancang untuk satu tujuan yang jelas. Unduh melalui App Store atau Google Play.</p>
+
+        <div style="margin-top: clamp(30px, 5vh, 52px);">
+          <article class="app-row reveal">
+            <span class="app-no">APP — 01</span>
+            <div class="app-name">
+              <h3 data-id="Aplikasi Pertama" data-en="First App">Aplikasi Pertama</h3>
+              <p data-id="Nama dan deskripsi aplikasi Anda akan mengisi baris ini." data-en="Your app's name and description will fill this row.">Nama dan deskripsi aplikasi Anda akan mengisi baris ini.</p>
+            </div>
+            <span class="app-meta" data-id="iOS · Android" data-en="iOS · Android">iOS · Android</span>
+            <div class="app-dl">
+              <a class="dl-btn" href="#" aria-label="Unduh di App Store">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 20.28c-.98.95-2.05.86-3.08.43-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.43C3.3 15.25 3.99 7.59 9.61 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.64 5.98.2 7.13-.59 1.56-1.36 3.11-2.81 4.08ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z"/></svg>
+                <span data-id="App Store" data-en="App Store">App Store</span>
+              </a>
+              <a class="dl-btn" href="#" aria-label="Unduh di Google Play">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5V3.5C3 2.91 3.34 2.39 3.84 2.15L13.69 12 3.84 21.85C3.34 21.6 3 21.09 3 20.5M16.81 15.12 6.05 21.34 14.54 12.83 16.81 15.12M20.16 10.81C20.5 11.08 20.75 11.5 20.75 12C20.75 12.5 20.53 12.9 20.18 13.18L17.89 14.5 15.39 12 17.89 9.5 20.16 10.81M6.05 2.66 16.81 8.88 14.54 11.17 6.05 2.66Z"/></svg>
+                <span data-id="Google Play" data-en="Google Play">Google Play</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="app-row disabled reveal">
+            <span class="app-no">APP — 02</span>
+            <div class="app-name">
+              <h3 data-id="Aplikasi Kedua" data-en="Second App">Aplikasi Kedua</h3>
+              <p data-id="Slot cadangan untuk aplikasi Anda berikutnya." data-en="A reserved slot for your next app.">Slot cadangan untuk aplikasi Anda berikutnya.</p>
+            </div>
+            <span class="app-meta" data-id="Segera" data-en="Coming soon">Segera</span>
+            <div class="app-dl">
+              <a class="dl-btn" href="#" aria-disabled="true" aria-label="Unduh di App Store">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 20.28c-.98.95-2.05.86-3.08.43-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.43C3.3 15.25 3.99 7.59 9.61 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.64 5.98.2 7.13-.59 1.56-1.36 3.11-2.81 4.08ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z"/></svg>
+                <span data-id="App Store" data-en="App Store">App Store</span>
+              </a>
+              <a class="dl-btn" href="#" aria-disabled="true" aria-label="Unduh di Google Play">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5V3.5C3 2.91 3.34 2.39 3.84 2.15L13.69 12 3.84 21.85C3.34 21.6 3 21.09 3 20.5M16.81 15.12 6.05 21.34 14.54 12.83 16.81 15.12M20.16 10.81C20.5 11.08 20.75 11.5 20.75 12C20.75 12.5 20.53 12.9 20.18 13.18L17.89 14.5 15.39 12 17.89 9.5 20.16 10.81M6.05 2.66 16.81 8.88 14.54 11.17 6.05 2.66Z"/></svg>
+                <span data-id="Google Play" data-en="Google Play">Google Play</span>
+              </a>
+            </div>
+          </article>
+        </div>
+
+        <p class="draft-note" style="margin-top: 30px;" data-id="Tautan unduhan akan aktif setelah aplikasi dirilis" data-en="Download links will go live once the apps are released">Tautan unduhan akan aktif setelah aplikasi dirilis</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CONTACT ================= -->
+  <section class="contact-section" id="kontak">
+    <div class="wrap sec-grid">
+      <div class="sec-label">
+        <span class="eyebrow"><span class="no">03</span> — <span data-id="Kontak" data-en="Contact">Kontak</span></span>
+        <h2 class="reveal"><span data-id="Mari" data-en="Let's">Mari</span> <em data-id="berbicara." data-en="talk.">berbicara.</em></h2>
+      </div>
+
+      <div class="sec-body">
+        <div class="contact-body">
+          <p class="reveal" style="color: var(--muted); font-size: 17px; max-width: 46ch;" data-id="Punya pertanyaan, ide kolaborasi, atau sekadar ingin berkenalan? Kami membalas setiap pesan yang masuk." data-en="Have a question, a collaboration idea, or just want to say hello? We reply to every message we receive.">Punya pertanyaan, ide kolaborasi, atau sekadar ingin berkenalan? Kami membalas setiap pesan yang masuk.</p>
+
+          <div class="reveal">
+            <div class="contact-list">
+              <div class="contact-item">
+                <span class="k">Email</span>
+                <span class="v"><a href="mailto:halo@dorks.id">halo@dorks.id</a></span>
+              </div>
+              <div class="contact-item">
+                <span class="k" data-id="Telepon" data-en="Phone">Telepon</span>
+                <span class="v"><a href="tel:+62000000000">+62 · 000 · 0000 · 000</a> <em style="font-size: 12px; color: var(--faint);" data-id="(nomor placeholder)" data-en="(placeholder number)">(nomor placeholder)</em></span>
+              </div>
+              <div class="contact-item">
+                <span class="k" data-id="Alamat" data-en="Address">Alamat</span>
+                <span class="v" data-id="Alamat perusahaan Anda akan ditampilkan di sini." data-en="Your company address will appear here.">Alamat perusahaan Anda akan ditampilkan di sini.</span>
+              </div>
+            </div>
+
+            <div class="contact-cta">
+              <a class="btn btn-solid" href="mailto:halo@dorks.id">
+                <span data-id="Kirim email" data-en="Send an email">Kirim email</span>
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span class="wordmark">DORKS</span>
+    <span class="fine">© 2025 DORKS Teknologi — <span data-id="Seluruh hak dilindungi" data-en="All rights reserved">Seluruh hak dilindungi</span></span>
+  </div>
+</footer>
+
+<script>
+  // ---------- language toggle ----------
+  const saved = localStorage.getItem("dorks-lang");
+  const lang = saved === "en" || saved === "id" ? saved : "id";
+
+  function setLang(l) {
+    document.documentElement.lang = l;
+    document.querySelectorAll("[data-id][data-en]").forEach(el => {
+      el.textContent = el.dataset[l];
+    });
+    document.getElementById("lang-id").setAttribute("aria-pressed", String(l === "id"));
+    document.getElementById("lang-en").setAttribute("aria-pressed", String(l === "en"));
+    localStorage.setItem("dorks-lang", l);
+  }
+  document.getElementById("lang-id").addEventListener("click", () => setLang("id"));
+  document.getElementById("lang-en").addEventListener("click", () => setLang("en"));
+  setLang(lang);
+
+  // ---------- mobile menu ----------
+  const burger = document.querySelector(".burger");
+  const navlist = document.getElementById("navlist");
+  burger.addEventListener("click", () => {
+    const open = navlist.classList.toggle("open");
+    burger.setAttribute("aria-expanded", String(open));
+    burger.setAttribute("aria-label", open ? "Tutup menu" : "Buka menu");
+  });
+  navlist.querySelectorAll("a").forEach(a =>
+    a.addEventListener("click", () => {
+      navlist.classList.remove("open");
+      burger.setAttribute("aria-expanded", "false");
+    })
+  );
+
+  // ---------- scroll reveal ----------
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+</script>
+</body>
+</html>
