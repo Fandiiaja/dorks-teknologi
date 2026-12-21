@@ -6,7 +6,8 @@ Website resmi **DORKS Teknologi** — perusahaan teknologi yang merancang perang
 
 ## Fitur
 
-- **Bilingual ID/EN** — toggle bahasa di kanan atas, pilihan tersimpan di browser
+- **DORKS Assistant** — chatbot AI bilingual di pojok kanan bawah: tanya tentang perusahaan, produk AI, aplikasi, atau kontak
+- **Bilingual ID/EN** — toggle bahasa di kanan atas, pilihan tersimpan di browser; asisten ikut berbahasa
 - **Section AI** — ruang peluncuran produk kecerdasan buatan DORKS
 - **Halaman Aplikasi** — slot unduhan App Store & Google Play
 - **Kontak** — email, telepon, dan alamat
@@ -30,6 +31,10 @@ git add .
 git commit -m "perbarui konten"
 git push
 ```
+
+## Upgrade ke LLM sungguhan
+
+DORKS Assistant saat ini memakai otak pengetahuan lokal (pattern matching, tanpa server). Untuk jawaban LLM asli (Gemini/Groq/OpenRouter), cukup isi `AI_CONFIG.endpoint` di `index.html` dengan URL proxy Anda (mis. Cloudflare Worker) yang menerima `POST {message, lang}` dan mengembalikan `{reply}`. **Jangan pernah taruh API key di repo ini** — repo ini publik; key harus aman di sisi proxy.
 
 ---
 
