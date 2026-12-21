@@ -2,7 +2,7 @@
 
 Website resmi **DORKS Teknologi** — perusahaan teknologi yang merancang perangkat lunak, kecerdasan buatan, dan aplikasi dengan satu prinsip: *setiap detail dikerjakan dengan sengaja, tidak ada yang berlebihan.*
 
-🌐 **Live:** https://github.io/dorks — *diperbarui otomatis setelah diaktifkan (GitHub Pages)*
+🌐 **Live:** https://fandiiaja.github.io/dorks-teknologi/
 
 ## Fitur
 
@@ -17,11 +17,9 @@ Website resmi **DORKS Teknologi** — perusahaan teknologi yang merancang perang
 
 Satu file HTML mandiri (`index.html`) — tanpa framework, tanpa build step. CSS dan JavaScript tertanam. Tipografi [Fraunces](https://fonts.google.com/specimens/Fraunces) & [Instrument Sans](https://fonts.google.com/specimens/Instrument+Sans) via Google Fonts.
 
-## Deploy (GitHub Pages)
+## Deploy
 
-1. Buka **Settings → Pages** di repo ini
-2. **Source:** Deploy from a branch → **main** → folder **/ (root)**
-3. Save — site online dalam ±1 menit di `https://<username>.github.io/dorks-teknologi/`
+Situs ini di-deploy otomatis via **GitHub Pages** dari branch `main` (root). Setiap push ke `main` akan langsung memperbarui situs dalam ±1 menit.
 
 ## Pengembangan
 
