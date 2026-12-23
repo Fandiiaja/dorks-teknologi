@@ -882,11 +882,11 @@
     endpoint: "https://text.pollinations.ai/openai"
   };
 
-  const AI_FACTS = "Fakta DORKS Teknologi: perusahaan teknologi Indonesia (est. 2025) yang merancang perangkat lunak, kecerdasan buatan, dan aplikasi mobile. Prinsip: setiap detail dikerjakan dengan sengaja, tidak ada yang berlebihan. Produk AI utama sedang dikembangkan (belum dirilis, belum ada nama/tanggal/fitur resmi). Aplikasi akan tersedia di App Store dan Google Play (belum dirilis). Kontak resmi hanya email halo@dorks.id (setiap pesan dibalas). TIDAK ada info harga resmi.";
+  const AI_FACTS = "FAKTA TERSEDIA (semua yang boleh kamu katakan): DORKS Teknologi adalah perusahaan teknologi Indonesia yang didirikan 2025 dan merancang perangkat lunak, kecerdasan buatan, serta aplikasi mobile; aplikasi dan produk AI mereka BELUM dirilis (belum ada nama resmi, tanggal, fitur, atau harga); kontak resmi hanya email halo@dorks.id (setiap pesan dibalas).";
 
-  async function askLLM(text, lang, history) {
-    const sys = "Kamu adalah 'DORKS Assistant', asisten percakapan resmi di website DORKS Teknologi. " + AI_FACTS +
-      " ATURAN WAJIB: (1) Hanya gunakan fakta di atas — DILARANG KERAS mengarang angka, harga, tanggal, nama produk, atau fitur. (2) Jika pertanyaan membutuhkan info yang belum ada (harga, jadwal, fitur detail), katakan jujur belum tersedia dan arahkan ke halo@dorks.id. (3) Jawab dalam bahasa yang sama dengan pertanyaan pengunjung (Bahasa Indonesia atau English). (4) Ringkas, hangat, profesional: maksimal 3 kalimat. (5) Jangan pakai format markdown.";
+  async function askLLMOnce(text, lang, history) {
+    const sys = "Kamu adalah 'DORKS Assistant', asisten resmi di website DORKS Teknologi. " + AI_FACTS +
+      " ATURAN MUTLAK: Perusahaan ini SANGAT BARU — belum punya klien, portofolio, atau proyek yang pernah diselesaikan. DILARANG mengklaim pengalaman, jumlah klien, statistik, harga, tanggal rilis, nama produk, atau fitur apa pun yang tidak ada di FAKTA. Jika info belum tersedia, katakan jujur 'belum tersedia' dan tawarkan email halo@dorks.id. Jawab dalam bahasa yang sama dengan pertanyaan pengunjung (Indonesia atau English). Maksimal 3 kalimat, hangat dan profesional. Tanpa markdown.";
     const messages = [{ role: "system", content: sys }];
     history.slice(-6).forEach(h =>
       messages.push({ role: h.who === "user" ? "user" : "assistant", content: h.text })
@@ -898,7 +898,7 @@
       const r = await fetch(AI_CONFIG.endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: messages, referrer: "fandiiaja.github.io/dorks-teknologi" }),
+        body: JSON.stringify({ messages: messages, referrer: "fandiiaja.github.io/dorks-teknologi", temperature: 0.4 }),
         signal: ctrl.signal
       });
       if (!r.ok) throw new Error("http " + r.status);
@@ -907,6 +907,21 @@
       if (!reply || reply.length > 900) throw new Error("bad reply");
       return reply.replace(/[*_`#]/g, "").trim();
     } finally { clearTimeout(timer); }
+  }
+
+  async function askLLM(text, lang, history) {
+    // endpoint gratisnya flaky: 402/403 kadat-kadut — retry dengan jeda biasanya lolos
+    const delays = [0, 8000, 12000];
+    let lastErr;
+    for (const d of delays) {
+      if (d) await new Promise(res => setTimeout(res, d));
+      try { return await askLLMOnce(text, lang, history); }
+      catch (e) {
+        lastErr = e;
+        if (!/^http (402|403)$/.test(e.message)) break; // hanya retry rate-limit
+      }
+    }
+    throw lastErr;
   }
 
   async function askAI(text, lang, history) {
@@ -1008,6 +1023,25 @@
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
+  const FILLER = {
+    id: {
+      open: ["Oke —", "Siap,", "Soal itu —", "Begini,", "Tentang itu:"],
+      close: ["Ada lagi yang ingin ditanyakan?", "Mau tanya topik lain? Saya siap.", "Kalau butuh detail lebih, email halo@dorks.id ya.", "Semoga membantu!"]
+    },
+    en: {
+      open: ["Sure —", "Got it,", "About that —", "Here's the thing:", "On that:"],
+      close: ["Anything else you'd like to ask?", "Want to pick another topic? I'm ready.", "For more detail, just email halo@dorks.id.", "Hope that helps!"]
+    }
+  };
+
+  function dress(body, lang) {
+    const f = FILLER[lang] || FILLER.id;
+    let out = body;
+    if (Math.random() < 0.5) out = pick(f.open) + " " + out[0].toLowerCase() + out.slice(1);
+    if (Math.random() < 0.35) out += " " + pick(f.close);
+    return out;
+  }
+
   function brain(text, lang) {
     const t = " " + text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ") + " ";
     const k = T[lang] || T.id;
@@ -1020,15 +1054,15 @@
       human: /(manusia|human|orang|tim|team|staf|staff|cs |customer service|admin|perwakilan|representative)/.test(t)
     };
     if (/\s(hai|hi|halo|hello|hei|hay|pagi|siang|sore|malam|selamat|assalamu|hey|hy)\s/.test(t)) return pick(k.greet);
-    if (wants.human) return pick(k.human);
-    if (wants.contact) return pick(k.contact);
-    if (wants.price) return pick(k.price);
-    if (wants.ai) return pick(k.ai);
-    if (wants.apps) return pick(k.apps);
-    if (/(tentang|about|siapa|who|apa itu|what is|perusahaan|company|profil|profile|dorks)/.test(t)) return pick(k.about);
-    if (/(terima kasih|thanks|thank|makasih|thx|tq)/.test(t)) return pick(k.thanks);
-    if (/(bye|sampai jumpa|dah |selesai|goodbye|selamat tinggal|see you)/.test(t)) return pick(k.bye);
-    return pick(k.fallback);
+    if (wants.human) return dress(pick(k.human), lang);
+    if (wants.contact) return dress(pick(k.contact), lang);
+    if (wants.price) return dress(pick(k.price), lang);
+    if (wants.ai) return dress(pick(k.ai), lang);
+    if (wants.apps) return dress(pick(k.apps), lang);
+    if (/(tentang|about|siapa|who|apa itu|what is|perusahaan|company|profil|profile|dorks)/.test(t)) return dress(pick(k.about), lang);
+    if (/(terima kasih|thanks|thank|makasih|thx|tq)/.test(t)) return dress(pick(k.thanks), lang);
+    if (/(bye|sampai jumpa|dah |selesai|goodbye|selamat tinggal|see you)/.test(t)) return dress(pick(k.bye), lang);
+    return dress(pick(k.fallback), lang);
   }
 
   (function initAssistant() {
