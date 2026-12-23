@@ -874,64 +874,161 @@
   document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 
   // ---------- DORKS Assistant ----------
-  // LLM-ready: isi AI_CONFIG.endpoint dengan URL proxy API Anda (mis. Cloudflare Worker)
-  // untuk jawaban LLM sungguhan. Selama null, asisten memakai otak lokal di bawah.
-  const AI_CONFIG = { endpoint: null };
+  // Otak utama: LLM keyless (Pollinations, POST /openai) — menjawab sesuai isi pertanyaan.
+  // Batas gratis: 1 jawaban / 45 detik per IP; di luar itu otomatis fallback ke otak lokal.
+  // Ingin LLM sendiri? Ganti AI_CONFIG.endpoint ke proxy API Anda (mis. Cloudflare Worker,
+  // POST {message, lang, history} -> {reply}). API key TIDAK BOLEH ditulis di repo publik.
+  const AI_CONFIG = {
+    endpoint: "https://text.pollinations.ai/openai"
+  };
 
-  async function askAI(text, lang) {
+  const AI_FACTS = "Fakta DORKS Teknologi: perusahaan teknologi Indonesia (est. 2025) yang merancang perangkat lunak, kecerdasan buatan, dan aplikasi mobile. Prinsip: setiap detail dikerjakan dengan sengaja, tidak ada yang berlebihan. Produk AI utama sedang dikembangkan (belum dirilis, belum ada nama/tanggal/fitur resmi). Aplikasi akan tersedia di App Store dan Google Play (belum dirilis). Kontak resmi hanya email halo@dorks.id (setiap pesan dibalas). TIDAK ada info harga resmi.";
+
+  async function askLLM(text, lang, history) {
+    const sys = "Kamu adalah 'DORKS Assistant', asisten percakapan resmi di website DORKS Teknologi. " + AI_FACTS +
+      " ATURAN WAJIB: (1) Hanya gunakan fakta di atas — DILARANG KERAS mengarang angka, harga, tanggal, nama produk, atau fitur. (2) Jika pertanyaan membutuhkan info yang belum ada (harga, jadwal, fitur detail), katakan jujur belum tersedia dan arahkan ke halo@dorks.id. (3) Jawab dalam bahasa yang sama dengan pertanyaan pengunjung (Bahasa Indonesia atau English). (4) Ringkas, hangat, profesional: maksimal 3 kalimat. (5) Jangan pakai format markdown.";
+    const messages = [{ role: "system", content: sys }];
+    history.slice(-6).forEach(h =>
+      messages.push({ role: h.who === "user" ? "user" : "assistant", content: h.text })
+    );
+    messages.push({ role: "user", content: text });
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 16000);
+    try {
+      const r = await fetch(AI_CONFIG.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: messages, referrer: "fandiiaja.github.io/dorks-teknologi" }),
+        signal: ctrl.signal
+      });
+      if (!r.ok) throw new Error("http " + r.status);
+      const d = await r.json();
+      const reply = ((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || "").trim();
+      if (!reply || reply.length > 900) throw new Error("bad reply");
+      return reply.replace(/[*_`#]/g, "").trim();
+    } finally { clearTimeout(timer); }
+  }
+
+  async function askAI(text, lang, history) {
     if (AI_CONFIG.endpoint) {
-      try {
-        const r = await fetch(AI_CONFIG.endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text, lang })
-        });
-        if (r.ok) { const d = await r.json(); if (d && d.reply) return d.reply; }
-      } catch (e) { /* fallback ke otak lokal */ }
+      try { return await askLLM(text, lang, history); }
+      catch (e) { window.__llmDebug = (window.__llmDebug || []).concat(String((e && e.message) || e)); }
     }
     return brain(text, lang);
   }
 
   const T = {
     id: {
-      greet: "Halo! Saya asisten DORKS. Ada yang bisa saya bantu hari ini? Silakan tanya tentang perusahaan, produk AI, aplikasi, atau kontak kami.",
-      about: "DORKS adalah perusahaan teknologi yang merancang perangkat lunak, kecerdasan buatan, dan aplikasi. Prinsip kami satu: setiap detail dikerjakan dengan sengaja, tidak ada yang berlebihan.",
-      ai: "Kami sedang mengembangkan produk kecerdasan buatan sendiri — dirancang untuk membantu orang bekerja dan mengambil keputusan dengan lebih baik. Sementara menunggu, saya di sini untuk menjawab pertanyaan Anda seputar DORKS.",
-      apps: "Setiap aplikasi DORKS dirancang untuk satu tujuan yang jelas. Aplikasi kami akan tersedia di App Store dan Google Play — tautan unduhan akan aktif begitu aplikasi dirilis.",
-      contact: "Anda bisa menghubungi kami lewat email di halo@dorks.id — kami membalas setiap pesan yang masuk. Detail lengkapnya ada di section Kontak di halaman ini.",
-      price: "Untuk informasi harga dan layanan, silakan email halo@dorks.id dengan kebutuhan Anda — tim kami akan membalas dengan penawaran yang sesuai.",
-      human: "Untuk berbicara langsung dengan tim kami, kirim email ke halo@dorks.id — kami membalas setiap pesan yang masuk.",
-      thanks: "Sama-sama! Ada lagi yang ingin ditanyakan seputar DORKS?",
-      bye: "Sampai jumpa! Jangan ragu kembali kapan pun — saya selalu online. 👋",
-      fallback: "Maaf, saya belum yakin memahami pertanyaannya. Saya bisa membantu soal: perusahaan DORKS, produk AI, aplikasi, dan kontak. Coba salah satu topik itu — atau email halo@dorks.id untuk pertanyaan lain."
+      greet: [
+        "Halo! Saya asisten DORKS. Tanyakan apa saja — perusahaan, produk AI, aplikasi, atau kontak kami.",
+        "Hai! Senang Anda mampir. Ada yang ingin Anda ketahui tentang DORKS hari ini?",
+        "Selamat datang! Saya di sini untuk membantu — seputar produk AI, aplikasi, atau cara menghubungi kami."
+      ],
+      about: [
+        "DORKS adalah perusahaan teknologi yang merancang perangkat lunak, kecerdasan buatan, dan aplikasi. Satu prinsip kami: setiap detail dikerjakan dengan sengaja, tidak ada yang berlebihan.",
+        "Kami perusahaan teknologi yang bergerak di software, AI, dan aplikasi mobile. Kami percaya produk yang baik lahir dari detail yang dikerjakan dengan sengaja."
+      ],
+      ai: [
+        "Produk kecerdasan buatan kami sedang dikembangkan — dirancang untuk membantu orang bekerja dan mengambil keputusan lebih baik. Sementara menunggu, saya bisa menjawab pertanyaan Anda seputar DORKS.",
+        "Tim kami sedang membangun produk AI sendiri. Detail resmi seperti nama dan fitur belum kami umumkan — nantikan di section Kecerdasan Buatan di halaman ini."
+      ],
+      apps: [
+        "Aplikasi kami dirancang untuk satu tujuan yang jelas dan akan tersedia di App Store serta Google Play. Tautan unduhan akan aktif begitu aplikasi dirilis.",
+        "Untuk sekarang, aplikasi kami masih dalam tahap menuju rilis. Begitu siap, Anda bisa mengunduhnya langsung dari App Store atau Google Play."
+      ],
+      contact: [
+        "Anda bisa menghubungi kami lewat email di halo@dorks.id — kami membalas setiap pesan yang masuk. Detail lengkap ada di section Kontak.",
+        "Cara paling mudah menghubungi kami: email ke halo@dorks.id. Setiap pesan pasti kami balas."
+      ],
+      price: [
+        "Untuk harga dan penawaran, kami belum mempublikasikan daftar resminya. Silakan email halo@dorks.id dengan kebutuhan Anda — tim kami akan membalas dengan penawaran yang sesuai.",
+        "Soal biaya kami tangani per kebutuhan. Ceritakan proyek Anda ke halo@dorks.id dan kami balas dengan penawaran yang pas."
+      ],
+      human: [
+        "Untuk bicara langsung dengan tim kami, kirim email ke halo@dorks.id — setiap pesan dibalas oleh manusia sungguhan.",
+        "Kami senang dengar langsung dari Anda. Tulis ke halo@dorks.id dan tim kami akan membalas."
+      ],
+      thanks: [
+        "Sama-sama! Ada lagi yang ingin ditanyakan seputar DORKS?",
+        "Dengan senang hati. Kalau ada pertanyaan lain, saya siap."
+      ],
+      bye: [
+        "Sampai jumpa! Jangan ragu kembali kapan pun — saya selalu online.",
+        "Terima kasih sudah mampir. Semoga harimu menyenarkan!"
+      ],
+      fallback: [
+        "Hmm, saya belum yakin memahami maksudnya. Saya paling bisa membantu soal perusahaan DORKS, produk AI, aplikasi, dan kontak — atau email halo@dorks.id untuk hal lain.",
+        "Pertanyaan yang menarik, tapi di luar pengetahuan saya saat ini. Coba tanya tentang DORKS, produk AI, aplikasi, atau kontak kami."
+      ]
     },
     en: {
-      greet: "Hello! I'm the DORKS assistant. How can I help today? Feel free to ask about the company, our AI product, our apps, or how to reach us.",
-      about: "DORKS is a technology company designing software, artificial intelligence, and apps. Our one principle: every detail is deliberate, nothing is excessive.",
-      ai: "We're building our own artificial intelligence product — designed to help people work and decide better. In the meantime, I'm here to answer your questions about DORKS.",
-      apps: "Every DORKS app is designed for one clear purpose. Our apps will be available on the App Store and Google Play — download links will go live once the apps are released.",
-      contact: "You can reach us by email at halo@dorks.id — we reply to every message we receive. Full details are in the Contact section on this page.",
-      price: "For pricing and service inquiries, please email halo@dorks.id with your needs — our team will reply with a fitting offer.",
-      human: "To speak with our team directly, email halo@dorks.id — we reply to every message we receive.",
-      thanks: "You're welcome! Anything else you'd like to ask about DORKS?",
-      bye: "See you! Come back anytime — I'm always online. 👋",
-      fallback: "Sorry, I'm not sure I understood that. I can help with: the DORKS company, our AI product, our apps, and contact info. Try one of those — or email halo@dorks.id for anything else."
+      greet: [
+        "Hello! I'm the DORKS assistant. Ask me anything — the company, our AI product, apps, or how to reach us.",
+        "Hi there! Great to see you. What would you like to know about DORKS today?",
+        "Welcome! I'm here to help — about our AI product, apps, or contacting the team."
+      ],
+      about: [
+        "DORKS is a technology company designing software, artificial intelligence, and apps. Our one principle: every detail is deliberate, nothing is excessive.",
+        "We're a technology company working across software, AI, and mobile apps. We believe good products come from details handled with intent."
+      ],
+      ai: [
+        "Our artificial intelligence product is in development — designed to help people work and decide better. In the meantime, I can answer your questions about DORKS.",
+        "The team is building our own AI product. Official details like its name and features haven't been announced yet — watch the AI section on this page."
+      ],
+      apps: [
+        "Every DORKS app is designed for one clear purpose, and will be available on the App Store and Google Play. Download links go live once released.",
+        "Our apps are on their way to release. Once ready, you'll be able to get them straight from the App Store or Google Play."
+      ],
+      contact: [
+        "You can reach us at halo@dorks.id — we reply to every message we receive. Full details are in the Contact section.",
+        "The easiest way to reach us: email halo@dorks.id. Every message gets a reply."
+      ],
+      price: [
+        "We haven't published official pricing yet. Email halo@dorks.id with your needs and the team will reply with a fitting offer.",
+        "Costs depend on the project. Tell us what you need at halo@dorks.id and we'll respond with a tailored offer."
+      ],
+      human: [
+        "To talk with the team directly, email halo@dorks.id — every message is answered by a real person.",
+        "We'd love to hear from you directly. Write to halo@dorks.id and someone from the team will reply."
+      ],
+      thanks: [
+        "You're welcome! Anything else about DORKS you'd like to ask?",
+        "Happy to help. I'm here if you have more questions."
+      ],
+      bye: [
+        "See you! Come back anytime — I'm always online.",
+        "Thanks for stopping by. Have a great day!"
+      ],
+      fallback: [
+        "Hmm, I'm not sure I caught that. I'm best with questions about the DORKS company, our AI product, apps, and contact info — or email halo@dorks.id for anything else.",
+        "That's an interesting one, but beyond what I know right now. Try asking about DORKS, our AI product, our apps, or how to contact us."
+      ]
     }
   };
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
   function brain(text, lang) {
     const t = " " + text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ") + " ";
     const k = T[lang] || T.id;
-    if (/\s(hai|hi|halo|hello|hei|hay|pagi|siang|sore|malam|selamat|assalamu|hey|hy)\s/.test(t)) return k.greet;
-    if (/(kontak|contact|email|hubungi|telepon|phone|alamat|address|whatsapp|kontak kami|reach)/.test(t)) return k.contact;
-    if (/(\bai\b|kecerdasan|inteligens|artificial|intelligence|asisten|assistant|llm|chatbot|machine learning)/.test(t)) return k.ai;
-    if (/(aplikasi|apps?|unduh|download|play store|app store|google play|mobile)/.test(t)) return k.apps;
-    if (/(harga|price|biaya|cost|berapa|tarif|bayar|paket|layanan|service|penawaran|quote)/.test(t)) return k.price;
-    if (/(manusia|human|orang|tim|team|staf|staff|cs|customer service|admin|perwakilan|representative)/.test(t)) return k.human;
-    if (/(tentang|about|siapa|who|apa itu|what is|perusahaan|company|profil|profile|dorks)/.test(t)) return k.about;
-    if (/(terima kasih|thanks|thank|makasih|thx|tq|ters)/.test(t)) return k.thanks;
-    if (/(bye|sampai jumpa|dah|selesai|goodbye|selamat tinggal|see you)/.test(t)) return k.bye;
-    return k.fallback;
+    // deteksi semua topik yang disebut, lalu jawab yang paling spesifik
+    const wants = {
+      contact: /(kontak|contact|email|hubungi|telepon|phone|alamat|address|whatsapp|reach)/.test(t),
+      ai: /(\bai\b|kecerdasan|inteligens|artificial|intelligence|asisten|assistant|llm|chatbot|machine learning)/.test(t),
+      apps: /(aplikasi|apps?|unduh|download|play store|app store|google play|mobile)/.test(t),
+      price: /(harga|price|biaya|cost|berapa|tarif|bayar|paket|penawaran|quote)/.test(t),
+      human: /(manusia|human|orang|tim|team|staf|staff|cs |customer service|admin|perwakilan|representative)/.test(t)
+    };
+    if (/\s(hai|hi|halo|hello|hei|hay|pagi|siang|sore|malam|selamat|assalamu|hey|hy)\s/.test(t)) return pick(k.greet);
+    if (wants.human) return pick(k.human);
+    if (wants.contact) return pick(k.contact);
+    if (wants.price) return pick(k.price);
+    if (wants.ai) return pick(k.ai);
+    if (wants.apps) return pick(k.apps);
+    if (/(tentang|about|siapa|who|apa itu|what is|perusahaan|company|profil|profile|dorks)/.test(t)) return pick(k.about);
+    if (/(terima kasih|thanks|thank|makasih|thx|tq)/.test(t)) return pick(k.thanks);
+    if (/(bye|sampai jumpa|dah |selesai|goodbye|selamat tinggal|see you)/.test(t)) return pick(k.bye);
+    return pick(k.fallback);
   }
 
   (function initAssistant() {
@@ -985,8 +1082,11 @@
       if (!clean) return;
       addMsg(clean, "user");
       input.value = "";
+      const history = [...msgs.querySelectorAll(".ai-msg:not(.typing)")]
+        .slice(-6)
+        .map(m => ({ who: m.classList.contains("user") ? "user" : "bot", text: m.textContent }));
       const dots = typing();
-      const reply = await askAI(clean, currentLang());
+      const reply = await askAI(clean, currentLang(), history);
       const delay = 350 + Math.min(reply.length * 4, 650);
       setTimeout(() => { dots.remove(); addMsg(reply, "bot"); }, delay);
     }
